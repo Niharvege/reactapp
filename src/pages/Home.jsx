@@ -18,11 +18,11 @@ const Home = () => {
   }, []);
 
   /**
-   * Load all bookings
+   * Load all bookings for the current user
    */
   const loadBookings = () => {
-    const allBookings = getAllBookings();
-    setBookings(allBookings);
+    const userBookings = getAllBookings(true); // true = user's bookings only
+    setBookings(userBookings);
   };
 
   /**

@@ -1,18 +1,30 @@
 /**
  * Booking Service
  * Handles all localStorage operations for booking appointments
+ * Now includes user-specific booking management
  */
+
+import { getCurrentUser } from './authService';
 
 const STORAGE_KEY = 'bookingAppointments';
 
 /**
  * Get all bookings from localStorage
+ * @param {boolean} userOnly - If true, return only current user's bookings
  * @returns {Array} Array of booking objects
  */
-export const getAllBookings = () => {
+export const getAllBookings = (userOnly = false) => {
   try {
     const bookings = localStorage.getItem(STORAGE_KEY);
-    return bookings ? JSON.parse(bookings) : [];
+    const allBookings = bookings ? JSON.parse(bookings) : [];
+    
+    if (userOnly) {
+      const currentUser = getCurrentUser();
+      if (!currentUser) return [];
+      return allBookings.filter(b => b.userId === currentUser.id);
+    }
+    
+    return allBookings;
   } catch (error) {
     console.error('Error reading bookings from localStorage:', error);
     return [];
@@ -26,6 +38,14 @@ export const getAllBookings = () => {
  */
 export const saveBooking = (booking) => {
   try {
+    const currentUser = getCurrentUser();
+    if (!currentUser) {
+      return {
+        success: false,
+        message: 'You must be logged in to create a booking.',
+      };
+    }
+    
     const bookings = getAllBookings();
     
     // Check for double booking (same date and time)
@@ -40,10 +60,13 @@ export const saveBooking = (booking) => {
       };
     }
     
-    // Generate unique ID
+    // Generate unique ID and add user information
     const newBooking = {
       ...booking,
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      userId: currentUser.id,
+      userName: currentUser.name,
+      userEmail: currentUser.email,
       createdAt: new Date().toISOString(),
     };
     
